@@ -157,4 +157,9 @@ export default {
     descrRemoveAddon: 'ONLYOFFICE AI Tools: 所有編輯器中的AI、智慧表單、自訂提供商、進階PDF',
     strLicensedUnder: '授權於',
     tplNoInternet: '由於網路連線問題，線上範本目前無法使用。您可以使用上方的選項建立新文件。',
+    aboutOrigin: '本版本由 Công ty TNHH Giải pháp và Dịch vụ Revotek 修改（2026-12-27），基於 Ascensio System SIA 開發的原版 ONLYOFFICE 軟體。本產品並非 ONLYOFFICE 官方產品，也未獲得 Ascensio System SIA 的贊助或認可。',
+    aboutTrademark: 'ONLYOFFICE is a trademark of Ascensio System SIA.',
+    aboutSource: '此版本的原始碼',
+    aboutLicense: 'GNU AGPL v3 授權條款',
+    actRegister: '註冊',
 }

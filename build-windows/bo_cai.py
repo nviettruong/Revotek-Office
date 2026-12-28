@@ -11,7 +11,7 @@ os.makedirs(T + r"\nguon", exist_ok=True)
 if not os.path.exists(T + r"\nguon\desktop"): subprocess.run(["cmd", "/c", "mklink", "/J", T + r"\nguon\desktop", OUT], check=True, stdout=subprocess.DEVNULL)
 vc = sorted(glob.glob(r"C:\Program Files (x86)\Microsoft Visual Studio\2019\*\VC\Redist\MSVC\v142\vc_redist.x64.exe"))[-1]
 shutil.copy(vc, T); open(T + r"\package.config", "w").write("package=exe\n")
-name = f"RevotekOffice-{VER}-x64" + ("-nhanh" if fast else "-ban-thu-2")
+name = f"RevotekOffice-{VER}-x64" + ("-nhanh" if fast else "-ban-thu-3")
 t = time.time()
 a = [ISCC, "/Q", f"/DVERSION={VER}", "/DARCH=x64", rf"/DBUILD_DIR={T}\nguon", rf"/DPACKAGE_CONFIG={T}\package.config", rf"/DVC_REDIST={T}\vc_redist.x64.exe",
      f"/DLANG_DIR={lang}", f"/DOUTPUT_DIR={T}", f"/DOUTPUT_FILE={name}"] + (["/DFAST_BUILD"] if fast else []) + ["common.iss"]

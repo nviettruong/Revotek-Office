@@ -331,8 +331,8 @@ static void testLanguages(const QJsonObject &v, const QString &server, const QSt
     w.d.go(D::Register);
     w.type("Tên người dùng", "Nguyen Van Thu");
     w.d.findChildren<QCheckBox*>().first()->click();
-    const char *const TITLES[] = { "Đăng ký nhận key", "Register for a key", "注册获取密钥", "등록하고 키 받기", "登録してキーを受け取る" };
-    const char *const SEATS[] = { "quá số lượng máy cho phép (1/1)", "maximum number of computers (1/1)", "已达上限（1/1）", "초과했습니다(1/1)", "超えています（1/1）" };
+    const char *const TITLES[] = { "Đăng ký nhận key", "Register for a key", "注册获取密钥", "註冊取得金鑰", "등록하고 키 받기", "登録してキーを受け取る" };
+    const char *const SEATS[] = { "quá số lượng máy cho phép (1/1)", "maximum number of computers (1/1)", "已达上限（1/1）", "已達上限（1/1）", "초과했습니다(1/1)", "超えています（1/1）" };
     for (int step = 1; step <= LicenseText::LANG_COUNT; ++step) {
         const int i = step % LicenseText::LANG_COUNT;      // tiếng Việt sau cùng
         const LicenseText::Lang &lang = LicenseText::LANGS[i];

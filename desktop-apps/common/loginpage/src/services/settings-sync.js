@@ -117,7 +117,8 @@ function nativeScalingToStore(raw) {
 export const MAIN_LANGS = [
   { code: "vi-VN", name: "Tiếng Việt" },
   { code: "en-US", name: "English" },
-  { code: "zh-CN", name: "中文" },
+  { code: "zh-CN", name: "简体中文" },
+  { code: "zh-TW", name: "繁體中文" },
   { code: "ko-KR", name: "한국어" },
   { code: "ja-JP", name: "日本語" },
 ];

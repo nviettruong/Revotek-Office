@@ -134,21 +134,23 @@ Compression=lzma2/ultra64
 LZMAUseSeparateProcess=yes
 
 [Languages]
-; Revotek Office: five languages, shown in this order.
+; Revotek Office: six languages, shown in this order.
 #ifndef LANG_DIR
 #define LANG_DIR 'compiler:Languages'
 #endif
 Name: vi; MessagesFile: {#LANG_DIR}\Vietnamese.isl;
 Name: en; MessagesFile: compiler:Default.isl;
 Name: zh_CN; MessagesFile: {#LANG_DIR}\ChineseSimplified.isl;
+Name: zh_TW; MessagesFile: ChineseTraditional_revotek.isl;
 Name: ko; MessagesFile: compiler:Languages\Korean.isl;
 Name: ja; MessagesFile: compiler:Languages\Japanese.isl;
 
 [LangOptions]
 ; Setup sorts the list by name; leading hair spaces (U+200A) keep the order above.
-vi.LanguageName=    Tiếng Việt
-en.LanguageName=   English
-zh_CN.LanguageName=  中文（简体）
+vi.LanguageName=     Tiếng Việt
+en.LanguageName=    English
+zh_CN.LanguageName=   简体中文
+zh_TW.LanguageName=  繁體中文
 ko.LanguageName= 한국어
 ja.LanguageName=日本語
 
@@ -161,8 +163,11 @@ en.WizardLicense=Open Source License
 en.LicenseLabel=This software is provided under the GNU AGPL v3.
 en.LicenseLabel3=Revotek Office is based on the open source software ONLYOFFICE. License summary:%n• You may use, copy, share and modify the software, including for business.%n• If you redistribute it, you must keep this license and provide the source code.%n• The software is provided as is, without warranty.%nThis summary is for reference only. The full text below is what applies.
 zh_CN.WizardLicense=开源许可证
+zh_TW.WizardLicense=開放原始碼授權條款
 zh_CN.LicenseLabel=本软件依据 GNU AGPL v3 许可证提供。
+zh_TW.LicenseLabel=本軟體依據 GNU AGPL v3 授權條款提供。
 zh_CN.LicenseLabel3=Revotek Office 基于开源软件 ONLYOFFICE 开发。许可证摘要：%n• 您可以使用、复制、分享和修改本软件，包括用于商业用途。%n• 如果重新分发，您必须保留本许可证并提供源代码。%n• 本软件按“原样”提供，不附带任何担保。%n摘要仅供参考，以下方英文原文为准。
+zh_TW.LicenseLabel3=Revotek Office 基於開放原始碼軟體 ONLYOFFICE 開發。授權條款摘要：%n• 您可以使用、複製、分享和修改本軟體，包括用於商業用途。%n• 如果重新分發，您必須保留本授權條款並提供原始碼。%n• 本軟體按「原樣」提供，不附帶任何擔保。%n摘要僅供參考，以下方英文原文為準。
 ko.WizardLicense=오픈 소스 라이선스
 ko.LicenseLabel=이 소프트웨어는 GNU AGPL v3에 따라 제공됩니다.
 ko.LicenseLabel3=Revotek Office는 오픈 소스 소프트웨어 ONLYOFFICE를 기반으로 합니다. 라이선스 요약:%n• 상업적 용도를 포함하여 소프트웨어를 사용, 복사, 공유 및 수정할 수 있습니다.%n• 재배포하는 경우 이 라이선스를 유지하고 소스 코드를 제공해야 합니다.%n• 소프트웨어는 보증 없이 있는 그대로 제공됩니다.%n요약은 참고용이며 아래 영어 원문이 적용됩니다.

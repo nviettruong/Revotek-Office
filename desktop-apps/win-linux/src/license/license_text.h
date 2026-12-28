@@ -13,13 +13,13 @@
 
 #include <QString>
 
-/* Chữ trên các màn hình kích hoạt, 5 ngôn ngữ. Câu tiếng Việt vừa là bản gốc vừa là khóa tra. */
+/* Chữ trên các màn hình kích hoạt, 6 ngôn ngữ. Câu tiếng Việt vừa là bản gốc vừa là khóa tra. */
 namespace LicenseText {
     struct Lang { const char *code, *name, *font; };
-    const int LANG_COUNT = 5;
+    const int LANG_COUNT = 6;
     extern const Lang LANGS[LANG_COUNT];        // theo thứ tự hiện trên giao diện
 
-    void setLanguage(const QString &locale);    // ngôn ngữ khác 5 thứ tiếng này: dùng tiếng Anh
+    void setLanguage(const QString &locale);    // ngôn ngữ khác 6 thứ tiếng này: dùng tiếng Anh
     int language();
     QString text(const QString &vi);
 }

@@ -5,7 +5,7 @@ import { MAIN_LANGS, changeLanguage } from "@/services/settings-sync";
 import styles from "./LangBar.module.css";
 
 export function LangBar() {
-  const isActive = (code) => settings.lang?.slice(0, 2) === code.slice(0, 2) && settings.lang !== "zh-TW";
+  const isActive = (code) => code.startsWith("zh") ? settings.lang === code : settings.lang?.slice(0, 2) === code.slice(0, 2);
 
   return (
     <div class={styles.bar} role="group" aria-label="Language">

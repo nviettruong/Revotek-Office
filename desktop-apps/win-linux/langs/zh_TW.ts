@@ -131,7 +131,7 @@
     <message>
         <location filename="../src/cascapplicationmanagerwrapper.cpp" line="2736"/>
         <source>Book%1.xlsx</source>
-        <translation>書%1.xlsx</translation>
+        <translation>活頁簿%1.xlsx</translation>
     </message>
     <message>
         <location filename="../src/cascapplicationmanagerwrapper.cpp" line="2738"/>

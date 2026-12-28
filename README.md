@@ -10,8 +10,8 @@ Revotek Office là **bản đã sửa đổi** của ONLYOFFICE Desktop Editors 
 
 | Thư mục | Bản gốc | Revotek đã sửa |
 |---|---|---|
-| `desktop-apps` | [ONLYOFFICE/desktop-apps](https://github.com/ONLYOFFICE/desktop-apps) `v10.0.0.176` | Thương hiệu, thanh chọn ngôn ngữ, dùng thử và kích hoạt, bộ cài 5 ngôn ngữ |
-| `web-apps` | [ONLYOFFICE/web-apps](https://github.com/ONLYOFFICE/web-apps) `v10.0.0.176` | Bản dịch menu Việt, Trung, Hàn, Nhật |
+| `desktop-apps` | [ONLYOFFICE/desktop-apps](https://github.com/ONLYOFFICE/desktop-apps) `v10.0.0.176` | Thương hiệu, thanh chọn ngôn ngữ, dùng thử và kích hoạt, bộ cài 6 ngôn ngữ |
+| `web-apps` | [ONLYOFFICE/web-apps](https://github.com/ONLYOFFICE/web-apps) `v10.0.0.176` | Bản dịch menu Việt, Trung (giản thể, phồn thể), Hàn, Nhật |
 | `sdkjs` | [ONLYOFFICE/sdkjs](https://github.com/ONLYOFFICE/sdkjs) `v10.0.0.176` | Một phương thức cho plugin: mở hộp lưu PDF |
 | `build-windows` | | Script build, bản vá cho `build_tools` và V8 |
 | `thuong-hieu` | | Logo Revotek |
