@@ -1,0 +1,56 @@
+diff --git a/scripts/core_common/modules/harfbuzz.py b/scripts/core_common/modules/harfbuzz.py
+index 7ebe3a4..22a97d5 100755
+--- a/scripts/core_common/modules/harfbuzz.py
++++ b/scripts/core_common/modules/harfbuzz.py
+@@ -7,7 +7,7 @@ import os
+ 
+ def make():
+   print("[fetch & build]: harfbuzz")
+-  base.cmd_in_dir(base.get_script_dir() + "/../../core/Common/3dParty/harfbuzz", "./make.py")
++  base.cmd_in_dir(base.get_script_dir() + "/../../core/Common/3dParty/harfbuzz", "python", ["make.py"])
+   return
+ 
+ if __name__ == '__main__':
+diff --git a/scripts/core_common/modules/oo_brotli.py b/scripts/core_common/modules/oo_brotli.py
+index d672885..d4c8a8d 100644
+--- a/scripts/core_common/modules/oo_brotli.py
++++ b/scripts/core_common/modules/oo_brotli.py
+@@ -7,7 +7,7 @@ import os
+ 
+ def make():
+   print("[fetch & build]: brotli")
+-  base.cmd_in_dir(base.get_script_dir() + "/../../core/Common/3dParty/brotli", "./make.py")
++  base.cmd_in_dir(base.get_script_dir() + "/../../core/Common/3dParty/brotli", "python", ["make.py"])
+   return
+ 
+ if __name__ == '__main__':
+diff --git a/scripts/core_common/modules/v8_89.py b/scripts/core_common/modules/v8_89.py
+index 26b9505..f23c5fb 100644
+--- a/scripts/core_common/modules/v8_89.py
++++ b/scripts/core_common/modules/v8_89.py
+@@ -172,10 +172,10 @@ def ninja_windows_make(args, is_64=True, is_debug=False, is_arm=False):
+     base.replaceInFile(win_toolset_wrapper_file, "for line in link.stdout:\n", "for line in link.stdout:\n      line = line.decode('utf8')\n")
+ 
+ 
+-  base.cmd("ninja", ["-C", directory_out, "v8_wrappers"])
++  base.cmd("ninja", ["-j", os.environ.get("RVK_JOBS", "3"), "-C", directory_out, "v8_wrappers"])
+   if is_arm:
+     base.copy_file('./' + directory_out + '/obj/v8_wrappers.lib', './' + directory_out + '/x64/obj/v8_wrappers.lib')
+-  base.cmd("ninja", ["-C", directory_out])
++  base.cmd("ninja", ["-j", os.environ.get("RVK_JOBS", "3"), "-C", directory_out, "v8_monolith"])
+   base.delete_file("./" + directory_out + "/obj/v8_wrappers.ninja")
+   base.move_file("./" + directory_out + "/obj/v8_wrappers.ninja.bak", "./" + directory_out + "/obj/v8_wrappers.ninja")
+   return
+diff --git a/scripts/qmake.py b/scripts/qmake.py
+index 921934e..26e806d 100644
+--- a/scripts/qmake.py
++++ b/scripts/qmake.py
+@@ -20,7 +20,7 @@ def get_make_file_suffix(platform):
+ 
+ def get_j_num():
+   if ("0" != config.option("multiprocess")):
+-    return ["-j" + str(multiprocessing.cpu_count())]
++    return ["-j" + os.environ.get("RVK_JOBS", str(multiprocessing.cpu_count()))]
+   return []
+ 
+ def check_support_platform(platform):

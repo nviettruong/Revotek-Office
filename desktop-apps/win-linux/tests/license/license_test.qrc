@@ -1,0 +1,9 @@
+<RCC>
+    <qresource prefix="/license">
+        <file alias="logo.png">../../res/license-logo.png</file>
+        <file alias="check.svg">../../res/license-check.svg</file>
+    </qresource>
+    <qresource prefix="/app">
+        <file alias="styles.qss">../../res/styles/styles.qss</file>
+    </qresource>
+</RCC>

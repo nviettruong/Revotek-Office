@@ -1,0 +1,35 @@
+.bar {
+  position: absolute;
+  top: 20px;
+  inset-inline-end: 24px;
+  z-index: 2;
+  display: flex;
+  gap: 2px;
+}
+
+.lang {
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--highlight-button-hover);
+    color: var(--text-normal);
+  }
+
+  &:focus-visible {
+    outline: 1px solid var(--border-control-focus);
+  }
+
+  &.active {
+    background: var(--highlight-button-hover);
+    color: var(--text-normal);
+    font-weight: 700;
+  }
+}

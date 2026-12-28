@@ -1,0 +1,55 @@
+#CX11Caption {min-width: 350px;}
+#labelAppTitle {margin-top: -4px; font-size: 22px;}
+
+QPushButton {border-width: 2px; padding:0 40px; height: 44px; border-radius:4px; font-size: 22px;}
+QPushButton#toolButtonMaximize,
+QPushButton#toolButtonMinimize,
+QPushButton#toolButtonClose {padding: 10px 0px 14px;}
+
+QPushButton#toolButtonMaximize[extended-title=true],
+QPushButton#toolButtonMinimize[extended-title=true],
+QPushButton#toolButtonClose[extended-title=true] {padding: 19px 0px 19px;}
+
+QPushButton#toolButtonMaximize[kde=true],
+QPushButton#toolButtonMinimize[kde=true],
+QPushButton#toolButtonClose[kde=true] {padding: 4px 0px 14px;}
+
+QPushButton#toolButtonMaximize[kde=true][extended-title=true],
+QPushButton#toolButtonMinimize[kde=true][extended-title=true],
+QPushButton#toolButtonClose[kde=true][extended-title=true] {padding: 0px 10px 12px 0px;}
+
+#mainPanel[rtl=true] QPushButton#toolButtonMaximize[kde=true][extended-title=true],
+#mainPanel[rtl=true] QPushButton#toolButtonMinimize[kde=true][extended-title=true],
+#mainPanel[rtl=true] QPushButton#toolButtonClose[kde=true][extended-title=true] {padding: 0px 0px 12px 10px;}
+
+QPushButton#toolButtonMain {font-size: 20px; border-width: 2px; border-radius: 12px; qproperty-icon: url(:/logo_light.svg);}
+QPushButton#toolButtonMain[theme=light] {border-width: 2px; border-bottom: 0 none;}
+QPushButton#toolButtonMain[class=normal],
+QPushButton#toolButtonMain[class=normal]:hover {border-bottom-width: 2px;}
+/*#mainPanel[rtl=true] QPushButton#toolButtonMain {border-width: 2px;}*/
+
+QPushButton#toolButtonDownload {border-radius: 12px; max-width: 56px; width: 56px; max-height: 56px; height: 56px;}
+#mainPanel[uithemetype=dark] QPushButton#toolButtonMain {qproperty-icon: url(:/logo_dark.svg);}
+
+/* Menu */
+
+#CMenuWidget #menuItem {
+    min-height: 52px;
+    padding-left: 50px; padding-right: 34px;
+    font-size: 22px;
+}
+#CMenuWidget #menuFrame {border-width: 2px; border-radius: 8px;}
+#CMenuWidget QFrame[frameShape="4"] {max-height: 2px;}
+#mainPanel[uithemetype=dark] #CMenuWidget #menuItem {font-weight: normal;}
+
+/* ToolTip*/
+
+#CToolTip>QLabel {
+    min-height: 52px;
+    margin: 0px;
+    padding-left: 20px; padding-right: 20px;
+    font-size: 22px;
+    border-width: 2px; border-radius: 9px;
+}
+#CToolTip[uitheme=theme-dark]>QLabel {border-width: 2px;}
+#CToolTip[uitheme=theme-contrast-dark]>QLabel {border-width: 2px;}
