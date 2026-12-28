@@ -139,7 +139,7 @@ export default {
     tplUseTemplate: '使用此模板',
     tplFileSize: '文件大小',
     tplFileType: '文件类型',
-    colFileName: "名",
+    colFileName: "名称",
     colLocation: '位置',
     colLastOpened: '最近文档',
     // labelDropFile: '将文件拖拽到此处，或',

@@ -252,7 +252,7 @@ bool CNotification::CNotificationPrivate::show(const QString &msg, const QString
     WinToastTemplate tmpl(WinToastTemplate::WinToastTemplateType::ImageAndText02);
     tmpl.setTextField(lpText, WinToastTemplate::FirstLine);
     tmpl.setTextField(lpContent, WinToastTemplate::SecondLine);
-    const QString appIcon = QCoreApplication::applicationDirPath() + "/app.ico";
+    const QString appIcon = QCoreApplication::applicationDirPath() + "/revotek.ico";
     if (QFileInfo::exists(appIcon))
         tmpl.setImagePath(appIcon.toStdWString());
     tmpl.setAudioPath(WinToastTemplate::AudioSystemFile::Mail);

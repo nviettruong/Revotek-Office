@@ -26,7 +26,7 @@ function parseLicenseInfo(html) {
 
 // Revotek Office: notices required by the additional terms in LICENSE.
 // Public URL of the exact source code of this release: move the tag with every release.
-const SOURCE_URL = "https://github.com/nviettruong/Revotek-Office/tree/v10.0.0.176-revotek.2";
+const SOURCE_URL = "https://github.com/nviettruong/Revotek-Office/tree/v10.0.0.176-revotek.3";
 const ABOUT_ORIGIN =
   "Modified version by Công ty TNHH Giải pháp và Dịch vụ Revotek (2026-12-27), based on the original ONLYOFFICE software developed by Ascensio System SIA. Not an official ONLYOFFICE product.";
 
