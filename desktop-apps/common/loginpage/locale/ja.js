@@ -163,4 +163,5 @@ export default {
     aboutSource: 'このバージョンのソースコード',
     aboutLicense: 'GNU AGPL v3 ライセンス',
     actRegister: '登録',
+    actRenew: '更新',
 }

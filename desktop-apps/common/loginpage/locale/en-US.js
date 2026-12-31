@@ -101,6 +101,7 @@ export default {
     actActivate: 'Activate',
     actAbout: 'About',
     actRegister: 'Register',
+    actRenew: 'Renew',
     actSettings: 'Settings',
     actTemplates: 'Templates',
     actPreviewTemplates: 'Template',

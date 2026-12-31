@@ -62,7 +62,7 @@ namespace {
 
 CLicense::CLicense(const Env &env) : m_env(env) {}
 
-CLicense::Check CLicense::check(const QString &certificate, const QDate &today) const
+CLicense::Check CLicense::check(const QString &certificate, const QDate &today, QDate *expiresOut) const
 {
     const QList<QByteArray> parts = certificate.trimmed().toUtf8().split('.');
     QByteArray json, signature;
@@ -77,6 +77,8 @@ CLicense::Check CLicense::check(const QString &certificate, const QDate &today) 
         return Check::OtherMachine;
     if (!data["expires"].isNull()) {
         const QDate expires = QDate::fromString(data["expires"].toString(), Qt::ISODate);
+        if (expiresOut)
+            *expiresOut = expires;
         // Chỉnh đồng hồ về trước ngày cấp cũng không kéo dài được hạn.
         if (!expires.isValid() || qMax(today, issued) > expires)
             return Check::Expired;
@@ -100,9 +102,10 @@ CLicense::Status CLicense::status()
         res.state = res.daysLeft > 0 ? State::Trial : State::TrialOver;
     }
 
-    QFile f(certificatePath());
-    if (f.open(QIODevice::ReadOnly)) {
-        const Check found = check(QString::fromUtf8(f.read(8192)), today);
+    const QString saved = certificate();
+    if (!saved.isEmpty()) {
+        const Check found = check(saved, today, &res.expires);
+        res.keyDaysLeft = res.expires.isValid() ? int(today.daysTo(res.expires)) : 0;
         if (found == Check::Ok)
             res.state = State::Activated;
         else if (found == Check::Expired && res.state != State::Trial)
@@ -136,6 +139,12 @@ QString CLicense::install(const QString &certificate)
     if (trial.start.isValid() && trial.last > now)
         writeTrial({ qMin(trial.start, now), now });
     return QString();
+}
+
+QString CLicense::certificate() const
+{
+    QFile f(certificatePath());
+    return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.read(8192)) : QString();
 }
 
 QString CLicense::certificatePath() const { return m_env.dir + "/kich-hoat.lic"; }

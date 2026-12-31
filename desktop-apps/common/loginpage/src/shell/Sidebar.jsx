@@ -77,8 +77,8 @@ export default function Sidebar() {
         )}
       </For>
       <li class="menu-item devider" />
-      <Show when={licenseInfo() && !licenseInfo().activated}>
-        <MenuItem onClick={() => command("license:open", "")} icon="#register" label={t("actRegister", "Register")} />
+      <Show when={licenseInfo() && (!licenseInfo().activated || licenseInfo().renew)}>
+        <MenuItem onClick={() => command("license:open", "")} icon="#register" label={licenseInfo().renew ? t("actRenew", "Renew") : t("actRegister", "Register")} />
       </Show>
       <MenuItem href={settingsHref()} icon="#settings" label={t("actSettings")} action="settings" class="cls-btn" isActive={isSettingsActive} />
       <MenuItem onClick={openAbout} icon="#about" label={t("actAbout")} hidden={!aboutVisible()} />

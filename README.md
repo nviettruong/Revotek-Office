@@ -12,8 +12,8 @@ Revotek Office là **bản đã sửa đổi** của ONLYOFFICE Desktop Editors 
 |---|---|---|
 | `desktop-apps` | [ONLYOFFICE/desktop-apps](https://github.com/ONLYOFFICE/desktop-apps) `v10.0.0.176` | Thương hiệu, thanh chọn ngôn ngữ, dùng thử và kích hoạt, bộ cài 6 ngôn ngữ |
 | `web-apps` | [ONLYOFFICE/web-apps](https://github.com/ONLYOFFICE/web-apps) `v10.0.0.176` | Bản dịch menu Việt, Trung (giản thể, phồn thể), Hàn, Nhật |
-| `sdkjs` | [ONLYOFFICE/sdkjs](https://github.com/ONLYOFFICE/sdkjs) `v10.0.0.176` | Một phương thức cho plugin: mở hộp lưu PDF |
-| `build-windows` | | Script build, bản vá cho `build_tools` và V8 |
+| `sdkjs` | [ONLYOFFICE/sdkjs](https://github.com/ONLYOFFICE/sdkjs) `v10.0.0.176` | Một phương thức cho plugin: mở hộp lưu PDF; đổi phông trong 8 mẫu slide sang Be Vietnam Pro |
+| `build-windows` | | Script build, bản vá cho `build_tools` và V8, phông Be Vietnam Pro (giấy phép OFL) |
 | `thuong-hieu` | | Logo Revotek |
 
 ### Các phần giữ nguyên bản gốc / Unmodified components
@@ -36,11 +36,11 @@ Revotek Office là **bản đã sửa đổi** của ONLYOFFICE Desktop Editors 
 
 Cần Visual Studio 2019 (C++), Qt 5.15.2 (msvc2019_64), Python 3.12, Node.js, CMake, Strawberry Perl, Git, Inno Setup 6. Các script dùng thư mục cố định `C:\oo`.
 
-1. Chép `desktop-apps`, `web-apps`, `sdkjs` của kho này và các script trong `build-windows` vào `C:\oo`. Clone các kho trong bảng trên vào `C:\oo`, đúng commit, với `core.autocrlf=false`.
+1. Chép `desktop-apps`, `web-apps`, `sdkjs` của kho này và các script trong `build-windows` vào `C:\oo` (`phong.py` cần thư mục `phong-chu` nằm cạnh). Clone các kho trong bảng trên vào `C:\oo`, đúng commit, với `core.autocrlf=false`.
 2. Trong `C:\oo\build_tools`: áp `build_tools.patch`, rồi chạy
    `python configure.py --update 0 --branch tags/v10.0.0.176 --clean 0 --module desktop --platform win_64 --qt-dir "C:\Qt\5.15.2" --vs-version 2019 --config no_tests`
 3. Trong `C:\oo`: `python third.py rest`, rồi `python third.py v8`. Nếu V8 dừng vì thiếu bộ gỡ lỗi Windows, áp `v8-vs_toolchain.patch` trong thư mục `build` của V8 rồi chạy lại.
-4. `python js.py`, `python native.py 0 43`, `python deploy.py`.
+4. `python phong.py` (chép phông Be Vietnam Pro vào `core-fonts`), `python js.py`, `python native.py 0 43`, `python deploy.py`.
 5. Tạo bộ cài: đặt `Vietnamese.isl` và `ChineseSimplified.isl` (kho [jrsoftware/issrc](https://github.com/jrsoftware/issrc)) vào `C:\oo\bo-cai\ngon-ngu`, rồi `python bo_cai.py`.
 
 Địa chỉ máy chủ key và khóa công khai được đặt khi build bằng biến `RVK_KEY_SERVER`, `RVK_KEY_PUBLIC` (xem `desktop-apps/win-linux/src/license/license_config.h`).

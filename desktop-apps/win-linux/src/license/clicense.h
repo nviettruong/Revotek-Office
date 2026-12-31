@@ -26,6 +26,9 @@ public:
         State state = State::NotStarted;
         int daysUsed = 0;               // số ngày dùng thử đã qua
         int daysLeft = 0;
+        QDate expires;                  // ngày cuối dùng được của key; không hợp lệ nếu key vĩnh viễn hoặc chưa có key
+        int keyDaysLeft = 0;            // 0 là hôm nay ngày cuối; chỉ có nghĩa khi expires hợp lệ
+        bool keyEndsWithin(int days) const { return expires.isValid() && keyDaysLeft <= days; }
         bool usable() const { return state == State::Trial || state == State::Activated; }
     };
 
@@ -43,6 +46,7 @@ public:
     bool startTrial();
     // Kiểm rồi lưu giấy kích hoạt. Trả về chuỗi rỗng nếu được, hoặc lý do để báo cho khách.
     QString install(const QString &certificate);
+    QString certificate() const;        // giấy đang lưu, để đổi lấy giấy mới sau khi gia hạn
     const QString &machineId() const { return m_env.machineId; }
 
     static QString normalizeKey(const QString &text);   // rỗng nếu gõ sai
@@ -52,7 +56,7 @@ private:
     enum class Check { Ok, Invalid, OtherMachine, Expired };
     struct Trial { QDate start, last; };
 
-    Check check(const QString &certificate, const QDate &today) const;
+    Check check(const QString &certificate, const QDate &today, QDate *expiresOut = nullptr) const;
     QString certificatePath() const;
     Trial readTrial() const;
     bool writeTrial(const Trial &trial) const;

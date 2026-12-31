@@ -66,6 +66,7 @@ export default {
     actActivate: 'Kích hoạt',
     actAbout: 'Về ứng dụng',
     actRegister: 'Đăng ký',
+    actRenew: 'Gia hạn',
     actSettings: 'Cài đặt',
     actTemplates: 'Mẫu',
     actPreviewTemplates: 'Mẫu',

@@ -23,5 +23,7 @@
 #define REVOTEK_SUPPORT_PHONE "0906 199 055"
 #define REVOTEK_TRIAL_DAYS 30
 #define REVOTEK_REMIND_FROM_DAY 21
+#define REVOTEK_RENEW_DAYS 30           // từ mấy ngày trước hạn key thì tự hỏi máy chủ hạn mới và hiện mục Gia hạn
+#define REVOTEK_RENEW_REMIND_DAYS 7     // từ mấy ngày trước hạn key thì hiện cửa sổ nhắc lúc mở
 
 #endif // LICENSE_CONFIG_H

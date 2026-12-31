@@ -162,4 +162,5 @@ export default {
     aboutSource: '此版本的原始碼',
     aboutLicense: 'GNU AGPL v3 授權條款',
     actRegister: '註冊',
+    actRenew: '續期',
 }

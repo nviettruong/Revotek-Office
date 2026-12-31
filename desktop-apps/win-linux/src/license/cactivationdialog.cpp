@@ -17,11 +17,13 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QClipboard>
+#include <QDesktopServices>
 #include <QFile>
 #include <QFileDialog>
 #include <QGridLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMenu>
 #include <QPainter>
 #include <QPushButton>
 #include <QRegularExpression>
@@ -101,6 +103,7 @@ namespace {
         QLabel[kind="label"] { font-size: 14px; font-weight: 600; }
         QLabel[kind="error"] { font-size: 13px; color: #a8261c; }
         QLabel[kind="alert"] { font-size: 14px; background: #fbecea; border-radius: 6px; padding: 14px 16px; }
+        QLabel[kind="note"] { font-size: 14px; background: #e4f0e8; border-radius: 6px; padding: 14px 16px; }
         QLabel[kind="code"] { font-family: Consolas; font-size: 16px; background: #ffffff; border: 1px solid #b9c4ce; border-radius: 6px; padding: 12px 14px; }
         QLineEdit { background: #ffffff; border: 1px solid #7b8894; border-radius: 6px; padding: 0 12px; height: 42px; min-height: 42px; max-height: 42px; selection-background-color: #2f6b45; selection-color: #ffffff; }
         QLineEdit:focus { border: 2px solid #2f6b45; padding: 0 11px; height: 40px; min-height: 40px; max-height: 40px; }
@@ -137,6 +140,10 @@ namespace {
         QPushButton[kind="lang"]:hover { background: #eef2f5; color: #17212b; }
         QPushButton[kind="lang"]:focus, QPushButton[kind="langOn"]:focus { border: 1px solid #2f6b45; padding: 0 7px; height: 24px; min-height: 24px; max-height: 24px; }
         QPushButton[kind="langOn"] { background: #e4ebe7; color: #17212b; font-weight: 600; }
+        QMenu { background: #ffffff; border: 1px solid #b9c4ce; padding: 4px; }
+        QMenu::item { font-size: 14px; background: transparent; padding: 6px 20px 6px 12px; border-radius: 4px; }
+        QMenu::item:selected { background: #e4f0e8; }
+        QMenu::item:disabled { background: transparent; color: #8a96a1; }
         QFrame#again { border-top: 1px solid #b9c4ce; border-bottom: 1px solid #b9c4ce; }
     )";
 
@@ -152,6 +159,36 @@ namespace {
 
     QString L(const QString &vi) { return LicenseText::text(vi); }
 
+    struct MenuItem { QString text, keys; bool enabled; std::function<void()> action; };
+
+    /* Menu chuột phải theo ngôn ngữ đang chọn; menu có sẵn của Qt chỉ có tiếng Anh. */
+    void setMenu(QWidget *w, std::function<QVector<MenuItem>()> items)
+    {
+        w->setContextMenuPolicy(Qt::CustomContextMenu);
+        QObject::connect(w, &QWidget::customContextMenuRequested, w, [w, items](const QPoint &pos) {
+            QMenu *menu = new QMenu(w);
+            menu->setAttribute(Qt::WA_DeleteOnClose);
+            for (const MenuItem &item : items())
+                menu->addAction(item.text + "\tCtrl+" + item.keys, w, item.action)->setEnabled(item.enabled);
+            menu->popup(w->mapToGlobal(pos));
+        });
+    }
+
+    void setEditMenu(QLineEdit *e)
+    {
+        setMenu(e, [e] {
+            const bool selected = e->hasSelectedText();
+            return QVector<MenuItem>{
+                { L("Hoàn tác"), "Z", e->isUndoAvailable(), [e] { e->undo(); } },
+                { L("Cắt"), "X", selected, [e] { e->cut(); } },
+                { L("Sao chép"), "C", selected, [e] { e->copy(); } },
+                { L("Dán"), "V", !QApplication::clipboard()->text().isEmpty(), [e] { e->paste(); } },
+                { L("Chọn tất cả"), "A", !e->text().isEmpty(), [e] { e->selectAll(); } } };
+        });
+    }
+
+    QString dateText(const QDate &day) { return day.toString(LicenseText::language() == 0 ? "dd/MM/yyyy" : "yyyy-MM-dd"); }
+
     // Máy chủ trả câu tiếng Việt; ngôn ngữ khác thì lấy câu theo mã lỗi.
     QString serverText(const QJsonObject &body)
     {
@@ -163,6 +200,8 @@ namespace {
         return L(code == "key_invalid" ? "Key không đúng"
                  : code == "key_locked" ? "Key đã bị khóa"
                  : code == "key_expired" ? "Key đã hết hạn"
+                 : code == "machine_removed" ? "Máy này không còn trong danh sách của key"
+                 : code == "cert_invalid" ? "File kích hoạt không hợp lệ"
                  : code == "invalid_machine" ? "Mã máy không đúng."
                  : code == "too_many" ? "Bạn thao tác quá nhiều lần. Hãy thử lại sau."
                  : code == "mail_failed" ? "Chưa gửi được email. Hãy bấm gửi lại sau ít phút."
@@ -177,7 +216,7 @@ namespace {
                  : id == "company" ? "Điền tên công ty."
                  : id == "email" ? "Email chưa đúng, ví dụ ten@congty.vn."
                  : id == "phone" ? "Số điện thoại chưa đúng."
-                 : id == "consent" ? "Cần đồng ý xử lý thông tin để nhận key."
+                 : id == "consent" ? "Cần đồng ý xử lý thông tin để đăng ký."
                  : "Có lỗi khi xử lý yêu cầu.");
     }
 }
@@ -292,17 +331,19 @@ void CActivationDialog::build()
         m_pages->addWidget(new QWidget);
 
     // 1. Lần mở đầu tiên
-    QVBoxLayout *page = addPage(Welcome, L("Bắt đầu dùng Revotek Office"), L("Dùng thử không cần điền thông tin. Bạn có thể đăng ký nhận key miễn phí bất cứ lúc nào."));
+    QVBoxLayout *page = addPage(Welcome, L("Bắt đầu dùng Revotek Office"), L("Dùng thử không cần điền thông tin. Muốn dùng tiếp sau 30 ngày thì đăng ký mua key."));
     QVBoxLayout *choices = new QVBoxLayout;
     choices->setSpacing(px(12));
-    choices->addWidget(choice(L("Đăng ký ngay"), L("Điền thông tin, nhận key qua email. Cần kết nối mạng."), true, [this] { go(Register); }));
-    choices->addWidget(choice(L("Dùng thử 30 ngày"), L("Đủ chức năng, không cần key."), false, [this] { startTrial(); }));
+    choices->addWidget(choice(L("Dùng thử 30 ngày"), L("Đủ chức năng, không cần key."), true, [this] { startTrial(); }));
+    choices->addWidget(choice(L("Đăng ký mua key"), L("Điền thông tin, Revotek gọi lại để báo giá và cấp key. Cần kết nối mạng."), false, [this] { go(Register); }));
     choices->addWidget(choice(L("Tôi đã có key"), L("Nhập key trong email Revotek đã gửi."), false, [this] { go(Key); }));
     page->addLayout(choices);
+    page->addWidget(button(L("Xem thông tin và bảng giá"), "linkLeft", [this] { openInfo(m_welcomeError); }), 0, Qt::AlignLeft);
+    page->addWidget(m_welcomeError = label("", "alert"));
     page->addStretch();
 
     // 2. Đăng ký
-    page = addPage(Register, L("Đăng ký nhận key"), L("Revotek gửi key tới email bạn điền dưới đây."));
+    page = addPage(Register, L("Đăng ký mua key"), L("Revotek gọi lại theo số điện thoại bạn điền dưới đây để báo giá và cấp key."));
     QGridLayout *grid = new QGridLayout;
     grid->setHorizontalSpacing(px(20));
     grid->setVerticalSpacing(px(4));
@@ -313,6 +354,7 @@ void CActivationDialog::build()
         QLabel *name = label(L(fields[i].label), "label"), *err = label("", "error");
         QLineEdit *edit = new QLineEdit;
         edit->setMaxLength(fields[i].max);
+        setEditMenu(edit);
         edit->setAccessibleName(L(fields[i].label));
         name->setBuddy(edit);
         err->setFixedHeight(px(26));
@@ -328,7 +370,7 @@ void CActivationDialog::build()
     page->addLayout(grid);
     QVBoxLayout *checks = new QVBoxLayout;
     checks->setSpacing(px(8));
-    m_consent = new QCheckBox(L("Tôi đồng ý để Revotek xử lý thông tin này để cấp key và hỗ trợ sử dụng."));
+    m_consent = new QCheckBox(L("Tôi đồng ý để Revotek xử lý thông tin này để liên hệ, cấp key và hỗ trợ sử dụng."));
     m_marketing = new QCheckBox(L("Gửi cho tôi tin khuyến mãi của Revotek (không bắt buộc)."));
     m_errors["consent"] = label("", "error");
     connect(m_consent, &QCheckBox::toggled, this, [this] { m_errors["consent"]->clear(); });
@@ -338,27 +380,25 @@ void CActivationDialog::build()
     page->addLayout(checks);
     page->addWidget(m_formError = label("", "alert"));
     page->addStretch();
-    m_submit = button(L("Gửi key cho tôi"), "primary", [this] { submitForm(); });
-    addRow(page, { m_submit, button(L("Quay lại"), "link", [this] { go(firstScreen()); }) });
+    m_submit = button(L("Gửi đăng ký"), "primary", [this] { submitForm(); });
+    addRow(page, { m_submit, button(L("Xem thông tin và bảng giá"), "plain", [this] { openInfo(m_formError); }), button(L("Quay lại"), "link", [this] { go(firstScreen()); }) });
 
-    // 3. Đã gửi email
-    page = addPage(Sent, L("Đã gửi key tới email"), "", nullptr, &m_sentText);
+    // 3. Đã gửi đăng ký
+    page = addPage(Sent, L("Đã gửi đăng ký"), "", nullptr, &m_sentText);
     QFrame *again = new QFrame;
     again->setObjectName("again");
     QHBoxLayout *againRow = new QHBoxLayout(again);
     againRow->setContentsMargins(0, px(8), 0, px(8));
-    QLabel *question = new QLabel(L("Chưa nhận được?"));
+    QLabel *question = new QLabel(L("Thông tin chưa đúng?"));
     question->setProperty("kind", "text");
     againRow->addWidget(question);
     againRow->addSpacing(px(8));
-    againRow->addWidget(m_resend = button(L("Gửi lại"), "link", [this] { submitForm(); }));
-    againRow->addWidget(button(L("Sửa địa chỉ email"), "link", [this] { go(Register); m_fields["email"]->setFocus(); m_fields["email"]->selectAll(); }));
+    againRow->addWidget(button(L("Sửa thông tin"), "link", [this] { go(Register); }));
     againRow->addStretch();
     page->addWidget(again);
-    page->addWidget(m_sentError = label("", "alert"));
     page->addStretch();
-    m_later = button("", "link", [this] { firstScreen() == Welcome ? startTrial() : go(firstScreen()); });
-    addRow(page, { button(L("Nhập key"), "primary", [this] { go(Key); }), m_later });
+    m_later = button("", "primary", [this] { firstScreen() == Welcome ? startTrial() : go(firstScreen()); });
+    addRow(page, { m_later, button(L("Nhập key"), "plain", [this] { go(Key); }) });
 
     // 4, 5. Nhập key
     page = addPage(Key, L("Nhập key kích hoạt"), L("Dán key trong email Revotek đã gửi. Cần kết nối mạng một lần để kích hoạt, sau đó dùng được khi không có mạng."));
@@ -367,6 +407,7 @@ void CActivationDialog::build()
     keyBox->addWidget(label(L("Key"), "label"));
     m_key = new QLineEdit;
     m_key->setObjectName("key");
+    setEditMenu(m_key);
     m_key->setAccessibleName(L("Key"));
     m_key->setPlaceholderText("XXXXX-XXXXX-XXXXX-XXXXX-XXXXX");
     connect(m_key, &QLineEdit::textEdited, this, [this](const QString &text) {
@@ -395,6 +436,11 @@ void CActivationDialog::build()
     const QString id = m_license.machineId();
     QLabel *code = label(id.isEmpty() ? L("Không đọc được mã máy") : id.left(32) + "\n" + id.mid(32), "code");
     code->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
+    setMenu(code, [code] {
+        return QVector<MenuItem>{
+            { L("Sao chép"), "C", code->hasSelectedText(), [code] { QApplication::clipboard()->setText(code->selectedText().remove(QChar::LineSeparator).remove(QChar::ParagraphSeparator)); } },     // mã hiện thành hai dòng
+            { L("Chọn tất cả"), "A", true, [code] { code->setSelection(0, code->text().size()); } } };
+    });
     codeBox->addWidget(code);
     QPushButton *copy = button(L("Sao chép mã máy"), "linkLeft", [] {});
     connect(copy, &QPushButton::clicked, this, [copy, id] { QApplication::clipboard()->setText(id); copy->setText(L("Đã sao chép")); });
@@ -406,13 +452,15 @@ void CActivationDialog::build()
     addRow(page, { button(L("Chọn file kích hoạt"), "primary", [this] { importFile(); }), button(L("Quay lại"), "link", [this] { go(Key); }) });
 
     // 6. Đã kích hoạt
-    page = addPage(Done, L("Đã kích hoạt"), L("Máy này dùng được Revotek Office từ bây giờ, kể cả khi không có mạng. Bạn không cần nhập lại key."));
+    page = addPage(Done, "", "", &m_doneTitle, &m_doneText);
     page->addStretch();
     addRow(page, { button(m_owner ? L("Đóng") : L("Mở Revotek Office"), "primary", [this] { accept(); }) });
 
     // Bắt đầu dùng thử; 7, 8. Nhắc và hết hạn
     auto addBar = [this](QVBoxLayout *to) {
-        QVBoxLayout *box = new QVBoxLayout;
+        QWidget *whole = new QWidget;       // để ẩn cả thanh lẫn chữ hai đầu
+        QVBoxLayout *box = new QVBoxLayout(whole);
+        box->setContentsMargins(0, 0, 0, 0);
         box->setSpacing(px(8));
         QWidget *bar = new DayBar(m_scale);
         box->addWidget(bar);
@@ -422,7 +470,7 @@ void CActivationDialog::build()
         ends->addWidget(first);
         ends->addWidget(last);
         box->addLayout(ends);
-        to->addLayout(box);
+        to->addWidget(whole);
         return bar;
     };
     page = addPage(TrialStarted, L("Đã bắt đầu dùng thử"), L("Bạn dùng đủ chức năng trong 30 ngày. Muốn đăng ký, mở menu và chọn “Đăng ký”."));
@@ -432,10 +480,22 @@ void CActivationDialog::build()
 
     page = addPage(Home, "", "", &m_homeTitle, &m_homeText);
     m_homeBar = addBar(page);
+    page->addWidget(m_homeError = label("", "alert"));
+    page->addWidget(m_homeNote = label("", "note"));
     page->addStretch();
-    const bool usable = m_license.status().usable();
-    addRow(page, { button(usable ? L("Đăng ký") : L("Đăng ký nhận key"), "primary", [this] { go(Register); }), button(L("Nhập key"), "plain", [this] { go(Key); }),
-                   button(usable ? L("Để sau") : L("Thoát"), "link", [this] { reject(); }) });
+    const CLicense::Status now = m_license.status();
+    const bool usable = now.usable();
+    m_check = m_renew = nullptr;
+    QPushButton *leave = nullptr;
+    if (now.state == CLicense::State::KeyExpired || now.state == CLicense::State::Activated)
+        addRow(page, { m_renew = button(L("Gia hạn"), "primary", [this] { openRenewal(); }), m_check = button(L("Kiểm tra gia hạn"), "plain", [this] { checkRenewal(false); }), button(L("Nhập key"), "plain", [this] { go(Key); }),
+                       leave = button(usable ? L("Để sau") : L("Thoát"), "link", [this] { reject(); }) });
+    else
+        addRow(page, { button(L("Đăng ký mua key"), "primary", [this] { go(Register); }), button(L("Xem thông tin và bảng giá"), "plain", [this] { openInfo(m_homeError); }),
+                       button(L("Nhập key"), "plain", [this] { go(Key); }),
+                       button(usable ? L("Để sau") : L("Thoát"), "link", [this] { reject(); }) });
+    if (leave)      // đang tự hỏi máy chủ vẫn đóng được ngay
+        connect(leave, &QPushButton::clicked, this, [this] { if (m_busy) reject(); });
 }
 
 CActivationDialog::Screen CActivationDialog::firstScreen()
@@ -445,28 +505,39 @@ CActivationDialog::Screen CActivationDialog::firstScreen()
 
 void CActivationDialog::go(Screen screen)
 {
+    m_welcomeError->hide();
     m_formError->hide();
-    m_sentError->hide();
     m_keyError->hide();
     m_offlineError->hide();
-    if (screen == Sent) {
-        m_sentText->setText(L("Kiểm tra hộp thư <b style=\"color:#17212b\">%1</b>. Nếu chưa thấy sau vài phút, xem thêm mục thư rác.")
-                                .arg(m_fields["email"]->text().trimmed().toHtmlEscaped()));
+    m_homeError->hide();
+    m_homeNote->hide();
+    if (screen == Done) {
+        const QDate expires = m_license.status().expires;
+        m_doneTitle->setText(m_renewed ? L("Đã gia hạn") : L("Đã kích hoạt"));
+        m_doneText->setText(L("Máy này dùng được Revotek Office từ bây giờ, kể cả khi không có mạng. Bạn không cần nhập lại key.")
+                            + (expires.isValid() ? "<br>" + L("Key dùng được đến hết ngày %1.").arg(dateText(expires)) : QString()));
+    } else if (screen == Sent) {
+        m_sentText->setText(L("Revotek sẽ gọi số <b style=\"color:#17212b\">%1</b> để báo giá và cấp key. Nếu email %2 đã có key, key vừa được gửi lại tới email đó.")
+                                .arg(m_fields["phone"]->text().trimmed().toHtmlEscaped(), m_fields["email"]->text().trimmed().toHtmlEscaped()));
         m_later->setText(firstScreen() == Welcome ? L("Dùng thử trong lúc chờ") : L("Quay lại"));
     } else if (screen == Home) {
         const CLicense::Status st = m_license.status();
         if (st.state == CLicense::State::KeyExpired) {
             m_homeTitle->setText(L("Key đã hết hạn"));
-            m_homeText->setText(L("Liên hệ Revotek (%1) để gia hạn, rồi nhập lại key. File của bạn vẫn còn nguyên trên máy.").arg(SUPPORT));
+            m_homeText->setText(L("Gọi Revotek (%1) để gia hạn. Gia hạn xong, máy có mạng là dùng tiếp được, không cần nhập lại key. File của bạn vẫn còn nguyên trên máy.").arg(SUPPORT));
+        } else if (st.state == CLicense::State::Activated) {
+            m_homeTitle->setText(L("Key hết hạn sau ngày %1").arg(dateText(st.expires)));
+            m_homeText->setText(L("Sau ngày này phải gia hạn mới dùng tiếp được. Gọi Revotek (%1) để gia hạn. Gia hạn sớm không mất những ngày còn lại.").arg(SUPPORT));
         } else if (st.state == CLicense::State::Trial) {
             m_homeTitle->setText(L("Còn %1 ngày dùng thử").arg(st.daysLeft));
-            m_homeText->setText(L("Đăng ký miễn phí để nhận key và dùng tiếp sau khi hết thời gian này."));
+            m_homeText->setText(L("Bấm “Đăng ký mua key” để Revotek gọi lại báo giá, hoặc xem thông tin, giá và đăng ký trên trang web."));
         } else {
             m_homeTitle->setText(L("Đã hết 30 ngày dùng thử"));
-            m_homeText->setText(L("Nhập key để tiếp tục dùng Revotek Office. File của bạn vẫn còn nguyên trên máy."));
+            m_homeText->setText(L("Nhập key để tiếp tục dùng Revotek Office. File của bạn vẫn còn nguyên trên máy.") + "<br>" +
+                                L("Bấm “Đăng ký mua key” để Revotek gọi lại báo giá, hoặc xem thông tin, giá và đăng ký trên trang web."));
         }
         static_cast<DayBar*>(m_homeBar)->setUsed(qMin(st.daysUsed, REVOTEK_TRIAL_DAYS));
-        m_homeBar->setVisible(st.state != CLicense::State::KeyExpired);
+        m_homeBar->parentWidget()->setVisible(st.state == CLicense::State::Trial || st.state == CLicense::State::TrialOver);
     }
     m_pages->setCurrentIndex(screen);
     if (screen == Register)
@@ -505,6 +576,50 @@ QPushButton *CActivationDialog::button(const QString &text, const char *kind, st
     return b;
 }
 
+static QString alertText(const QString &text, const QString &help)
+{
+    return "<p style=\"margin:0;color:#a8261c;font-weight:600\">" + text.toHtmlEscaped() + "</p><p style=\"margin:4px 0 0 0\">" + help.toHtmlEscaped() + "</p>";
+}
+
+// Xin địa chỉ trang gia hạn của đúng key trên máy này, để khách không phải tìm lại key. Địa chỉ không chứa key.
+void CActivationDialog::openRenewal()
+{
+    m_homeError->hide();
+    m_homeNote->hide();
+    post("/api/v1/renew-link", { { "certificate", m_license.certificate() } }, [=](const LicenseClient::Reply &r) {
+        const bool noNetwork = r.error == LicenseClient::Reply::NoNetwork;
+        QString error;
+        if (r.error != LicenseClient::Reply::None)
+            error = alertText(networkError(r.error), noNetwork ? L("Kết nối mạng rồi bấm Gia hạn.") : L("Thử lại sau ít phút, hoặc gọi Revotek: %1.").arg(SUPPORT));
+        else if (r.body["code"].toString() == "key_locked")
+            error = alertText(serverText(r.body), L("Cần hỗ trợ, gọi Revotek: %1.").arg(SUPPORT));
+        else {
+            // Máy chủ không nhận ra máy này thì mở trang chung, khách tự gõ key.
+            const QString path = r.body["path"].toString();
+            const QString url = m_server + (path.startsWith("/gia-han/") ? path : QString("/gia-han"));
+            if (QDesktopServices::openUrl(QUrl(url))) {
+                m_homeNote->setText("<b>" + L("Đã mở trang gia hạn trong trình duyệt") + "</b><br>" + L("Trả tiền xong, quay lại đây bấm “Kiểm tra gia hạn”."));
+                m_homeNote->show();
+                return m_check->setFocus();
+            }
+            error = L("Không mở được trình duyệt. Hãy tự vào địa chỉ này để gia hạn: %1").arg(m_server + "/gia-han");
+        }
+        m_homeError->setText(error);
+        m_homeError->show();
+    });
+}
+
+// Trang thông tin, giá và đăng ký nằm trên máy chủ key. Khách không bấm thì vẫn dùng form trong phần mềm.
+void CActivationDialog::openInfo(QLabel *alert)
+{
+    const QString url = m_server + "/mua";
+    alert->hide();
+    if (QDesktopServices::openUrl(QUrl(url)))
+        return;
+    alert->setText(L("Không mở được trình duyệt. Hãy tự vào địa chỉ này để xem thông tin và đăng ký: %1").arg(url));
+    alert->show();
+}
+
 QPushButton *CActivationDialog::choice(const QString &text, const QString &note, bool primary, std::function<void()> action)
 {
     QPushButton *b = button(QString(), primary ? "choiceMain" : "choice", action);
@@ -537,21 +652,23 @@ void CActivationDialog::post(const QString &path, const QJsonObject &data, std::
     auto reply = std::make_shared<LicenseClient::Reply>();
     const QString server = m_server;
     QThread *worker = QThread::create([reply, server, path, data] { *reply = LicenseClient::post(server, path, data); });
-    const QString labels[] = { m_submit->text(), m_resend->text(), m_activate->text() };
+    const QString labels[] = { m_submit->text(), m_activate->text(), m_check ? m_check->text() : QString() };
     m_busy = true;
     m_submit->setText(L("Đang gửi…"));
-    m_resend->setText(L("Đang gửi…"));
     m_activate->setText(L("Đang kích hoạt…"));
-    for (QPushButton *b : { m_submit, m_resend, m_activate })
-        b->setEnabled(false);
+    if (m_check)
+        m_check->setText(L("Đang kiểm tra…"));
+    for (QPushButton *b : { m_submit, m_activate, m_check, m_renew })
+        if (b) b->setEnabled(false);
     connect(worker, &QThread::finished, worker, &QObject::deleteLater);
     connect(worker, &QThread::finished, this, [=] {
         m_busy = false;
         m_submit->setText(labels[0]);
-        m_resend->setText(labels[1]);
-        m_activate->setText(labels[2]);
-        for (QPushButton *b : { m_submit, m_resend, m_activate })
-            b->setEnabled(true);
+        m_activate->setText(labels[1]);
+        if (m_check)
+            m_check->setText(labels[2]);
+        for (QPushButton *b : { m_submit, m_activate, m_check, m_renew })
+            if (b) b->setEnabled(true);
         then(*reply);
     });
     worker->start();
@@ -562,17 +679,11 @@ QString CActivationDialog::networkError(LicenseClient::Reply::Error error)
     return error == LicenseClient::Reply::NoNetwork ? L("Máy này chưa có kết nối mạng") : L("Máy chủ Revotek chưa phản hồi");
 }
 
-static QString alertText(const QString &text, const QString &help)
-{
-    return "<p style=\"margin:0;color:#a8261c;font-weight:600\">" + text.toHtmlEscaped() + "</p><p style=\"margin:4px 0 0 0\">" + help.toHtmlEscaped() + "</p>";
-}
-
 void CActivationDialog::submitForm()
 {
     if (m_busy)
         return;
-    const bool resend = m_pages->currentIndex() == Sent;
-    QLabel *alert = resend ? m_sentError : m_formError;
+    QLabel *alert = m_formError;
     alert->hide();
 
     QJsonObject form;
@@ -588,7 +699,7 @@ void CActivationDialog::submitForm()
     if (!QRegularExpression("^(\\+84|0)\\d{9,10}$").match(form["phone"].toString().remove(QRegularExpression("[\\s.\\-]"))).hasMatch())
         wrong["phone"] = L("Số điện thoại chưa đúng.");
     if (!m_consent->isChecked())
-        wrong["consent"] = L("Cần đồng ý xử lý thông tin để nhận key.");
+        wrong["consent"] = L("Cần đồng ý xử lý thông tin để đăng ký.");
 
     auto showWrong = [this](const QMap<QString, QString> &list) {
         for (auto it = m_errors.cbegin(); it != m_errors.cend(); ++it)
@@ -607,11 +718,8 @@ void CActivationDialog::submitForm()
     form["marketing"] = m_marketing->isChecked();
     post("/api/v1/register", form, [=](const LicenseClient::Reply &r) {
         const QString code = r.body["code"].toString();
-        if (r.error == LicenseClient::Reply::None && code == "sent") {
-            go(Sent);
-            m_resend->setText(resend ? L("Đã gửi lại") : L("Gửi lại"));
-            return;
-        }
+        if (r.error == LicenseClient::Reply::None && code == "received")
+            return go(Sent);
         const QJsonObject fields = r.body["fields"].toObject();
         if (r.error == LicenseClient::Reply::None && !fields.isEmpty()) {
             QMap<QString, QString> list;
@@ -667,6 +775,42 @@ void CActivationDialog::activateKey()
                      code == "seats_full" ? L("Liên hệ Revotek để tăng số máy hoặc gỡ một máy cũ: %1.").arg(SUPPORT)
                      : code == "key_invalid" ? hint
                      : L("Cần hỗ trợ, gọi Revotek: %1.").arg(SUPPORT));
+    });
+}
+
+void CActivationDialog::checkRenewal(bool automatic)
+{
+    const CLicense::Status before = m_license.status();
+    if (m_busy || !before.expires.isValid())
+        return;
+    m_homeError->hide();
+    m_homeNote->hide();
+    post("/api/v1/refresh", { { "certificate", m_license.certificate() } }, [=](const LicenseClient::Reply &r) {
+        const bool answered = r.error == LicenseClient::Reply::None;
+        const QString code = r.body["code"].toString();
+        QString why;
+        if (answered && code == "refreshed") {
+            why = m_license.install(r.body["certificate"].toString());
+            const CLicense::Status now = m_license.status();
+            if (why.isEmpty() && (!before.usable() || !now.expires.isValid() || now.expires > before.expires)) {
+                m_renewed = true;
+                // Lúc khởi động thì vào thẳng phần mềm; mở từ menu thì báo hạn mới.
+                return m_owner ? go(Done) : accept();
+            }
+        }
+        // Tự kiểm tra mà chưa gia hạn thì câu trên màn hình đã đủ; đang bị khóa mà không hỏi được máy chủ thì phải nói lý do.
+        if (automatic && (before.usable() || code == "key_expired"))
+            return;
+        const QString call = L("Cần hỗ trợ, gọi Revotek: %1.").arg(SUPPORT);
+        if (!answered)
+            m_homeError->setText(alertText(networkError(r.error), r.error == LicenseClient::Reply::NoNetwork ? L("Kết nối mạng rồi bấm Kiểm tra gia hạn.") : L("Thử lại sau ít phút, hoặc gọi Revotek: %1.").arg(SUPPORT)));
+        else if (!why.isEmpty())
+            m_homeError->setText(alertText(L(why), L("Kiểm tra ngày giờ trên máy, hoặc gọi Revotek: %1.").arg(SUPPORT)));
+        else if (code == "key_expired" || code == "refreshed")
+            m_homeError->setText(alertText(L("Key này chưa được gia hạn"), L("Nếu bạn vừa thanh toán, thử lại sau ít phút, hoặc gọi Revotek: %1.").arg(SUPPORT)));
+        else
+            m_homeError->setText(alertText(serverText(r.body), call));
+        m_homeError->show();
     });
 }
 

@@ -20,6 +20,8 @@
 #include "../platform_win/singleapplication.h"
 
 #include <QJsonDocument>
+#include <QThread>
+#include <memory>
 
 namespace {
     CLicense &license()
@@ -45,12 +47,32 @@ namespace {
         }
         return lang.isEmpty() ? QString(APP_DEFAULT_LOCALE) : lang;
     }
+
+    // Key sắp hết hạn: hỏi máy chủ hạn mới ở luồng phụ, không chờ và không báo gì nếu chưa có mạng.
+    void renewQuietly()
+    {
+        auto reply = std::make_shared<LicenseClient::Reply>();
+        const QJsonObject data{ { "certificate", license().certificate() } };
+        QThread *worker = QThread::create([reply, data] { *reply = LicenseClient::post(REVOTEK_KEY_SERVER, "/api/v1/refresh", data); });
+        QObject::connect(worker, &QThread::finished, worker, &QObject::deleteLater);
+        QObject::connect(worker, &QThread::finished, qApp, [reply] {
+            if (reply->error == LicenseClient::Reply::None && reply->body["code"].toString() == "refreshed" &&
+                    license().install(reply->body["certificate"].toString()).isEmpty())
+                AscAppManager::sendCommandTo(SEND_TO_ALL_START_PAGE, "license:state", Activation::stateJson());
+        });
+        worker->start();
+    }
 }
 
 bool Activation::ensure()
 {
     const CLicense::Status st = license().status();
-    if (st.state == CLicense::State::Activated || (st.state == CLicense::State::Trial && st.daysUsed + 1 < REVOTEK_REMIND_FROM_DAY))
+    if (st.state == CLicense::State::Activated && !st.keyEndsWithin(REVOTEK_RENEW_REMIND_DAYS)) {
+        if (st.keyEndsWithin(REVOTEK_RENEW_DAYS))
+            renewQuietly();
+        return true;
+    }
+    if ((st.state == CLicense::State::Trial && st.daysUsed + 1 < REVOTEK_REMIND_FROM_DAY))
         return true;
 
     LicenseText::setLanguage(startLanguage());
@@ -64,6 +86,7 @@ bool Activation::ensure()
         dialog.raise();
         dialog.activateWindow();
     });
+    dialog.checkRenewal(true);
     dialog.exec();
     return license().status().usable();
 }
@@ -71,7 +94,8 @@ bool Activation::ensure()
 void Activation::openFromMenu(HWND owner)
 {
     static bool opened = false;
-    if (opened || license().status().state == CLicense::State::Activated)
+    const CLicense::Status st = license().status();
+    if (opened || (st.state == CLicense::State::Activated && !st.keyEndsWithin(REVOTEK_RENEW_DAYS)))
         return;
     opened = true;
     {
@@ -90,5 +114,6 @@ void Activation::openFromMenu(HWND owner)
 QString Activation::stateJson()
 {
     const CLicense::Status st = license().status();
-    return QString::fromUtf8(QJsonDocument(QJsonObject{ { "activated", st.state == CLicense::State::Activated }, { "daysLeft", st.daysLeft } }).toJson(QJsonDocument::Compact));
+    return QString::fromUtf8(QJsonDocument(QJsonObject{ { "activated", st.state == CLicense::State::Activated }, { "daysLeft", st.daysLeft },
+                                { "renew", st.state != CLicense::State::Trial && st.keyEndsWithin(REVOTEK_RENEW_DAYS) } }).toJson(QJsonDocument::Compact));
 }

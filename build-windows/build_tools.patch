@@ -41,6 +41,18 @@ index 26b9505..f23c5fb 100644
    base.delete_file("./" + directory_out + "/obj/v8_wrappers.ninja")
    base.move_file("./" + directory_out + "/obj/v8_wrappers.ninja.bak", "./" + directory_out + "/obj/v8_wrappers.ninja")
    return
+diff --git a/scripts/deploy_desktop.py b/scripts/deploy_desktop.py
+index 7d791fa..06ad2da 100644
+--- a/scripts/deploy_desktop.py
++++ b/scripts/deploy_desktop.py
+@@ -123,6 +123,7 @@ def make():
+     base.copy_dictionaries(git_dir + "/dictionaries", root_dir + "/dictionaries")
+ 
+     base.copy_dir(git_dir  + "/core-fonts/opensans",   root_dir + "/fonts")
++    base.copy_dir(git_dir  + "/core-fonts/bevietnampro", root_dir + "/fonts/bevietnampro")
+     base.copy_dir(git_dir  + "/core-fonts/asana",      root_dir + "/fonts/asana")
+     base.copy_dir(git_dir  + "/core-fonts/caladea",    root_dir + "/fonts/caladea")
+     base.copy_dir(git_dir  + "/core-fonts/crosextra",  root_dir + "/fonts/crosextra")
 diff --git a/scripts/qmake.py b/scripts/qmake.py
 index 921934e..26e806d 100644
 --- a/scripts/qmake.py

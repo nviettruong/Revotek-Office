@@ -35,6 +35,7 @@ public:
     void go(Screen screen);
     Screen firstScreen();
     void changeLanguage(const QString &locale);
+    void checkRenewal(bool automatic);      // hỏi máy chủ hạn mới; đã gia hạn thì dùng tiếp ngay, không cần nhập lại key
     std::function<void(const QString&)> languageChanged;    // báo khi khách đổi ngôn ngữ ở đây
 
 private:
@@ -49,6 +50,8 @@ private:
     void activateKey();
     void importFile();
     void startTrial();
+    void openInfo(QLabel *alert);
+    void openRenewal();
     void showKeyError(const QString &text, const QString &help);
     static QString networkError(LicenseClient::Reply::Error error);
 
@@ -57,14 +60,14 @@ private:
     HWND m_owner = nullptr;
     QWidget *m_body = nullptr;
     double m_scale = 1;
-    bool m_busy = false;
+    bool m_busy = false, m_renewed = false;
     QStackedWidget *m_pages;
     QMap<QString, QLineEdit*> m_fields;
     QMap<QString, QLabel*> m_errors;
     QCheckBox *m_consent, *m_marketing;
     QLineEdit *m_key;
-    QPushButton *m_submit, *m_resend, *m_activate, *m_later;
-    QLabel *m_formError, *m_sentText, *m_sentError, *m_keyError, *m_offlineError, *m_homeTitle, *m_homeText;
+    QPushButton *m_submit, *m_activate, *m_later, *m_check = nullptr, *m_renew = nullptr;
+    QLabel *m_welcomeError, *m_formError, *m_sentText, *m_keyError, *m_offlineError, *m_homeTitle, *m_homeText, *m_homeError, *m_homeNote, *m_doneTitle, *m_doneText;
     QWidget *m_homeBar;
 };
 
